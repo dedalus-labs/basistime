@@ -1,0 +1,29 @@
+[package]
+name = "realoj"
+description = "Bounded-time provider with TrueTime-style intervals"
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.91.0"
+license = "MIT"
+authors = [
+    "Dedalus Labs <oss@dedaluslabs.ai>",
+    "Windsor Nguyen <win@dedaluslabs.ai>",
+]
+repository = "https://github.com/dedalus-labs/dcs/tree/main/crates/realoj"
+homepage = "https://dedaluslabs.ai"
+keywords = ["time", "truetime", "clockbound", "distributed-systems"]
+categories = ["date-and-time", "asynchronous"]
+
+[dependencies]
+thiserror = "2"
+
+# Optional: ClockBound daemon backend
+# Works best on EC2 with Amazon Time Sync but works wherever the daemon runs
+clock-bound = { version = "3.0.0-alpha.0", optional = true }
+# Keep in sync with clock-bound's nix dependency to avoid duplicate `TimeSpec` types.
+nix = { version = "=0.26.4", optional = true }
+
+[features]
+default = []
+# ClockBound daemon backend (requires the clockbound daemon)
+clockbound = ["clock-bound", "nix"]
