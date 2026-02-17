@@ -151,7 +151,9 @@ pub mod clockbound {
     use super::{ClockReading, TimeError, TimeProvider, Timestamp};
     use std::time::Duration;
 
-    use clock_bound::client::{ClockBoundClient, ClockStatus};
+    use clock_bound::client::{
+        CLOCKBOUND_SHM_CLIENT_DEFAULT_PATH, ClockBoundClient, ClockStatus, VMCLOCK_SHM_DEFAULT_PATH,
+    };
 
     /// ClockBound-backed provider.
     ///
@@ -194,11 +196,25 @@ pub mod clockbound {
                 strict_sync: false,
             }
         }
+
+        /// Build provider using ClockBound default shared-memory paths.
+        pub fn from_default_paths(max_uncertainty: Duration, strict_sync: bool) -> Result<Self, TimeError> {
+            let client = ClockBoundClient::new_with_paths(
+                CLOCKBOUND_SHM_CLIENT_DEFAULT_PATH,
+                VMCLOCK_SHM_DEFAULT_PATH,
+            )
+            .map_err(TimeError::ClockBound)?;
+            Ok(if strict_sync {
+                Self::new(client, max_uncertainty)
+            } else {
+                Self::new_lenient(client, max_uncertainty)
+            })
+        }
     }
 
-    /// Convert `TimeSpec` (sec + nsec) to microseconds.
-    fn timespec_to_micros(ts: &nix::sys::time::TimeSpec) -> i128 {
-        ts.tv_sec() as i128 * 1_000_000 + ts.tv_nsec() as i128 / 1_000
+    /// Convert sec/nsec pair to microseconds.
+    fn sec_nsec_to_micros(sec: i64, nsec: i64) -> i128 {
+        sec as i128 * 1_000_000 + nsec as i128 / 1_000
     }
 
     impl TimeProvider for ClockBound {
@@ -223,8 +239,14 @@ pub mod clockbound {
             }
 
             let reading = ClockReading {
-                earliest: Timestamp(timespec_to_micros(&result.earliest)),
-                latest: Timestamp(timespec_to_micros(&result.latest)),
+                earliest: Timestamp(sec_nsec_to_micros(
+                    result.earliest.tv_sec(),
+                    result.earliest.tv_nsec(),
+                )),
+                latest: Timestamp(sec_nsec_to_micros(
+                    result.latest.tv_sec(),
+                    result.latest.tv_nsec(),
+                )),
             };
 
             if reading.latest.0 < reading.earliest.0 {
@@ -254,7 +276,10 @@ pub mod clockbound {
 ///
 /// Spin-sleeps until the commit timestamp is certainly in the past.
 /// For async, wrap in `spawn_blocking`.
-pub fn commit_wait<P: TimeProvider>(provider: &P, commit_ts: Timestamp) -> Result<(), TimeError> {
+pub fn commit_wait<P: TimeProvider + ?Sized>(
+    provider: &P,
+    commit_ts: Timestamp,
+) -> Result<(), TimeError> {
     loop {
         let reading = provider.now_interval()?;
         if reading.earliest.0 > commit_ts.0 {
@@ -431,5 +456,19 @@ mod tests {
         // Should be very close (time passes between calls)
         let diff = direct.abs_diff(via_trait);
         assert!(diff < Duration::from_millis(10));
+    }
+
+    #[cfg(feature = "clockbound")]
+    #[test]
+    fn clockbound_from_default_paths_fails_without_daemon() {
+        // Deterministic in local/dev environments where clockbound is absent.
+        // This guards the initialization error path used by daemon fail-fast startup.
+        let result = crate::clockbound::ClockBound::from_default_paths(Duration::from_millis(500), true);
+        if let Ok(provider) = result {
+            // If a test host actually has clockbound running, at least ensure provider is named as expected.
+            assert_eq!(provider.name(), "clockbound");
+            return;
+        }
+        assert!(matches!(result, Err(TimeError::ClockBound(_))));
     }
 }
