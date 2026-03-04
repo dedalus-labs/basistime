@@ -198,7 +198,10 @@ pub mod clockbound {
         }
 
         /// Build provider using ClockBound default shared-memory paths.
-        pub fn from_default_paths(max_uncertainty: Duration, strict_sync: bool) -> Result<Self, TimeError> {
+        pub fn from_default_paths(
+            max_uncertainty: Duration,
+            strict_sync: bool,
+        ) -> Result<Self, TimeError> {
             let client = ClockBoundClient::new_with_paths(
                 CLOCKBOUND_SHM_CLIENT_DEFAULT_PATH,
                 VMCLOCK_SHM_DEFAULT_PATH,
@@ -463,7 +466,8 @@ mod tests {
     fn clockbound_from_default_paths_fails_without_daemon() {
         // Deterministic in local/dev environments where clockbound is absent.
         // This guards the initialization error path used by daemon fail-fast startup.
-        let result = crate::clockbound::ClockBound::from_default_paths(Duration::from_millis(500), true);
+        let result =
+            crate::clockbound::ClockBound::from_default_paths(Duration::from_millis(500), true);
         if let Ok(provider) = result {
             // If a test host actually has clockbound running, at least ensure provider is named as expected.
             assert_eq!(provider.name(), "clockbound");
