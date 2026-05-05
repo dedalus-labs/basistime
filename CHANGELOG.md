@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.4](https://github.com/dedalus-labs/dedalus/compare/realoj-v0.0.3...realoj-v0.0.4) (2026-05-05)
+
+
+### Chores
+
+* **release:** reconcile preview into dev ([4f65c05](https://github.com/dedalus-labs/dedalus/commit/4f65c05fa754904d67662e11520d9935338785dd))
+
 ## [0.0.3](https://github.com/dedalus-labs/dedalus/compare/realoj-v0.0.2...realoj-v0.0.3) (2026-05-04)
 
 
