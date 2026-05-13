@@ -15,11 +15,11 @@ keywords = ["time", "truetime", "clockbound", "distributed-systems"]
 categories = ["date-and-time", "asynchronous"]
 
 [dependencies]
-thiserror = "2"
+thiserror.workspace = true
 
 # Optional: ClockBound daemon backend
 # Works best on EC2 with Amazon Time Sync but works wherever the daemon runs
-clock-bound = { version = "3.0.0-alpha.0", optional = true }
+clock-bound = { workspace = true, optional = true }
 
 [features]
 default = []
