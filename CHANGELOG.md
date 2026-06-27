@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.5](https://github.com/dedalus-labs/dedalus/compare/realoj-v0.0.4...realoj-v0.0.5) (2026-06-27)
+
+
+### Bug Fixes
+
+* **ci:** use fs.readText in resolve-env action ([#2637](https://github.com/dedalus-labs/dedalus/issues/2637)) ([f94ef7b](https://github.com/dedalus-labs/dedalus/commit/f94ef7b529ba6f618b743c08b6a71b08df59bac8))
+
 ## [0.0.4](https://github.com/dedalus-labs/dedalus/compare/realoj-v0.0.3...realoj-v0.0.4) (2026-05-05)
 
 
