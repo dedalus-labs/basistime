@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.0.7](https://github.com/dedalus-labs/dedalus/compare/realoj-v0.0.6...realoj-v0.0.7) (2026-06-27)
+
+
+### Chores
+
+* release preview ([131513c](https://github.com/dedalus-labs/dedalus/commit/131513c7337ddafa9f3615a31341b84e90fafbd8))
+* release preview ([11f184f](https://github.com/dedalus-labs/dedalus/commit/11f184fffc76ce6c886835635d50f07f3234dab1))
+* release preview ([#1876](https://github.com/dedalus-labs/dedalus/issues/1876)) ([2872940](https://github.com/dedalus-labs/dedalus/commit/287294058e8c37a42fd4b32c85274ec21389ab63))
+* release preview ([#2765](https://github.com/dedalus-labs/dedalus/issues/2765)) ([6239200](https://github.com/dedalus-labs/dedalus/commit/6239200446555cab177329910d5d95b9b20905b2))
+
 ## [0.0.6](https://github.com/dedalus-labs/dedalus/compare/realoj-v0.0.5...realoj-v0.0.6) (2026-06-27)
 
 
