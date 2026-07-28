@@ -3,7 +3,7 @@ name = "realoj"
 description = "Bounded-time provider with TrueTime-style intervals"
 version = "0.0.4"
 edition = "2024"
-rust-version = "1.91.0"
+rust-version = "1.97.1"
 license = "Apache-2.0"
 authors = [
     "Dedalus Labs <oss@dedaluslabs.ai>",
