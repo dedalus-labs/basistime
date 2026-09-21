@@ -95,30 +95,24 @@ println!("[{:?}, {:?}]", reading.earliest, reading.latest);
 
 ```toml
 [dependencies]
-realoj = "0.0.1"
-
-# With ClockBound daemon support
-realoj = { version = "0.0.1", features = ["clockbound"] }
+realoj = "0.0.7"
 ```
 
 ## ClockBound Setup
 
 1. Install the [ClockBound daemon](https://github.com/aws/clock-bound)
 2. Point it at a time source (PHC for best accuracy, NTP otherwise)
-3. Enable the feature:
+3. Build the provider from the daemon's default shared-memory paths:
 
 ```rust
 use realoj::clockbound::ClockBound;
-use clock_bound::client::ClockBoundClient;
 use std::time::Duration;
 
-let client = ClockBoundClient::new()?;
-
 // Strict: fails if clock not synchronized
-let provider = ClockBound::new(client, Duration::from_micros(100));
+let provider = ClockBound::from_default_paths(Duration::from_micros(100), true)?;
 
 // Lenient: tolerates brief FreeRunning status
-let provider = ClockBound::new_lenient(client, Duration::from_micros(100));
+let provider = ClockBound::from_default_paths(Duration::from_micros(100), false)?;
 ```
 
 The provider checks `ClockStatus`:
@@ -176,4 +170,4 @@ This is the Spanner proof, portable to any backend that upholds the interval gua
 
 ## License
 
-MIT
+Apache-2.0
