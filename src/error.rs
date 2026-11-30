@@ -58,3 +58,27 @@ impl TimeError {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Invariant: each variant names itself, since bindings map these names to their error types.
+    /// Witness: one value of every variant and the name it reports.
+    #[test]
+    fn kinds_name_their_variants() {
+        let cases = [
+            (TimeError::Unsynchronized("no source"), "Unsynchronized"),
+            (
+                TimeError::TooUncertain { width: Duration::ZERO, limit: Duration::ZERO },
+                "TooUncertain",
+            ),
+            (TimeError::EmptyInterval, "EmptyInterval"),
+            (TimeError::Io(std::io::Error::other("down")), "Io"),
+            (TimeError::Protocol("short"), "Protocol"),
+        ];
+        for (error, kind) in cases {
+            assert_eq!(error.kind(), kind);
+        }
+    }
+}
