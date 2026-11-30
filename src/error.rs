@@ -43,3 +43,18 @@ pub enum TimeError {
     #[error("the shared-memory segment could not be read: {0:?}")]
     SharedMemory(clock_bound_client::ClockBoundError),
 }
+
+impl TimeError {
+    /// The variant's name, which every language binding uses for its error type.
+    pub const fn kind(&self) -> &'static str {
+        match self {
+            Self::Unsynchronized(_) => "Unsynchronized",
+            Self::TooUncertain { .. } => "TooUncertain",
+            Self::EmptyInterval => "EmptyInterval",
+            Self::Io(_) => "Io",
+            Self::Protocol(_) => "Protocol",
+            #[cfg(target_os = "linux")]
+            Self::SharedMemory(_) => "SharedMemory",
+        }
+    }
+}

@@ -35,6 +35,7 @@
 //! ```
 
 mod assumed;
+mod config;
 mod detect;
 mod error;
 mod monotonic;
@@ -45,6 +46,7 @@ mod shared_memory;
 mod time;
 
 pub use assumed::Assumed;
+pub use config::{ConfigError, PROVIDER_VARIABLE};
 pub use detect::{
     AssumedConfig, Candidate, Detection, NtpConfig, Probe, Provider, Refusal, SharedMemoryConfig,
     Sync, Undetected, detect,
