@@ -1,0 +1,20 @@
+[package]
+name = "basistime-python"
+version.workspace = true
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+publish = false
+description = "The Python binding of basistime."
+
+[lib]
+name = "basistime"
+doc = false
+crate-type = ["cdylib"]
+
+[dependencies]
+basistime = { path = ".." }
+pyo3 = { version = "0.30", features = ["abi3-py39", "extension-module"] }
+
+[lints]
+workspace = true
