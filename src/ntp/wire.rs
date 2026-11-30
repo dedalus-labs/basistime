@@ -15,7 +15,7 @@ const REPLY_TRACKING: u16 = 5;
 const STATUS_SUCCESS: u16 = 0;
 const REPLY_HEADER_LEN: usize = 28;
 
-/// chronyd drops a request shorter than its reply, so the request is padded to the reply's length.
+/// The daemon drops a request shorter than its reply, so the request is padded to the reply's length.
 pub(crate) const TRACKING_LEN: usize = REPLY_HEADER_LEN + 76;
 
 /// The tracking fields the bound needs. Times are in seconds.
@@ -48,7 +48,7 @@ pub(crate) fn parse_tracking(reply: &[u8], sequence: u32) -> Result<Tracking, Ti
         return Err(TimeError::Protocol("the reply is not a tracking report"));
     }
     if u16_at(reply, 8) != STATUS_SUCCESS {
-        return Err(TimeError::Protocol("chronyd refused the tracking request"));
+        return Err(TimeError::Protocol("the daemon refused the tracking request"));
     }
     if u32_at(reply, 16) != sequence {
         return Err(TimeError::Protocol("the reply answers another request"));
@@ -71,7 +71,7 @@ fn u32_at(bytes: &[u8], at: usize) -> u32 {
     u32::from_be_bytes([bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]])
 }
 
-/// chronyd's float: a 7-bit signed exponent over a 25-bit signed coefficient, `coef * 2^(exp - 25)`.
+/// The protocol's float: a 7-bit signed exponent over a 25-bit signed coefficient, `coef * 2^(exp - 25)`.
 fn float_at(bytes: &[u8], at: usize) -> f64 {
     let raw = i32::from_be_bytes([bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]]);
     let exponent = raw >> 25;
@@ -84,7 +84,7 @@ fn float_at(bytes: &[u8], at: usize) -> f64 {
 pub(crate) mod tests {
     use super::*;
 
-    /// Encodes `coefficient * 2^(exponent - 25)` the way chronyd lays it out.
+    /// Encodes `coefficient * 2^(exponent - 25)` the way the protocol lays it out.
     pub(crate) fn float(coefficient: i32, exponent: i32) -> [u8; 4] {
         ((exponent << 25) | (coefficient & 0x01FF_FFFF)).to_be_bytes()
     }
@@ -111,7 +111,7 @@ pub(crate) mod tests {
         packet
     }
 
-    /// Invariant: the request carries version, type, command and sequence where chronyd reads them.
+    /// Invariant: the request carries version, type, command and sequence where the daemon reads them.
     /// Witness: the header bytes of a request for sequence 0x01020304.
     #[test]
     fn request_header_layout() {
@@ -121,7 +121,7 @@ pub(crate) mod tests {
         assert_eq!(packet.len(), 104);
     }
 
-    /// Invariant: floats decode sign, exponent and coefficient as chronyd encodes them.
+    /// Invariant: floats decode sign, exponent and coefficient as the protocol encodes them.
     /// Witness: 1.0, -1.0, 0.75, 2^-20 and 2^-37 decode exactly.
     #[test]
     fn floats_decode_exactly() {

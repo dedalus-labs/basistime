@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: MIT
 //===----------------------------------------------------------------------===//
 
-//! chronyd's tracking state, read over its command port.
+//! An NTP daemon's tracking state, read with chronyd's command protocol
+//! (version 6) over its command port.
 
 mod wire;
 
@@ -11,34 +12,38 @@ use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV4, UdpSocket};
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+use crate::detect::NtpProbe;
 use crate::monotonic::Monotonic;
 use crate::time::system_nanos;
 use crate::{ClockReading, TimeError, TimeProvider};
 use wire::Tracking;
 
-/// chronyd answers monitoring requests from localhost here unless `cmdport` moves it.
+/// The NTP daemon answers monitoring requests from localhost here unless `cmdport` moves it.
 pub const DEFAULT_ADDRESS: SocketAddr = SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::LOCALHOST, 323));
 
-/// A local chronyd answers in well under a millisecond, so a slower reply means it is gone.
+/// A local daemon answers in well under a millisecond, so a slower reply means it is gone.
 const REPLY_DEADLINE: Duration = Duration::from_millis(100);
 
 /// The kernel's frequency tolerance, the fastest the clock may drift while a reply is in flight.
 const MAX_DRIFT: f64 = 500e-6;
 
-/// Covers rounding in chronyd's 25-bit floats and in the conversion to nanoseconds.
+/// Covers rounding in the protocol's 25-bit floats and in the conversion to nanoseconds.
 const ROUNDING: Duration = Duration::from_nanos(1);
+
+/// A reference clock is named for its driver unless configured otherwise, so a hardware clock reads "PHC".
+const HARDWARE_CLOCK_PREFIX: &[u8; 3] = b"PHC";
 
 const LEAP_UNSYNCHRONISED: u16 = 3;
 const REFERENCE_LOCAL: u32 = 0x7F7F_0101;
 
-/// Bounds the system clock with chronyd's own error estimate.
+/// Bounds the system clock with an NTP daemon's own error estimate.
 ///
-/// Each reading asks chronyd for its tracking report and returns
-/// `now ± (|offset| + root dispersion + root delay / 2)`, the bound chronyd
-/// documents for its clock. Refuses readings while chronyd is unsynchronized
-/// or follows only its local reference.
+/// Each reading asks the daemon for its tracking report and returns
+/// `now ± (|offset| + root dispersion + root delay / 2)`. Refuses readings
+/// while the daemon is unsynchronized, follows only its local reference, or
+/// follows a hardware clock, whose own error the report leaves out.
 #[derive(Debug)]
-pub struct Chrony {
+pub struct Ntp {
     channel: Mutex<Channel>,
     max_uncertainty: Duration,
     monotonic: Monotonic,
@@ -50,13 +55,13 @@ struct Channel {
     sequence: u32,
 }
 
-impl Chrony {
-    /// Connects to chronyd on [`DEFAULT_ADDRESS`].
+impl Ntp {
+    /// Connects to the NTP daemon on [`DEFAULT_ADDRESS`].
     pub fn local(max_uncertainty: Duration) -> Result<Self, TimeError> {
         Self::connect(DEFAULT_ADDRESS, max_uncertainty)
     }
 
-    /// Connects to chronyd's command port at `address`, failing unless chronyd answers.
+    /// Connects to the daemon's command port at `address`, failing unless it answers.
     pub fn connect(address: SocketAddr, max_uncertainty: Duration) -> Result<Self, TimeError> {
         let any: SocketAddr = match address {
             SocketAddr::V4(_) => (Ipv4Addr::UNSPECIFIED, 0).into(),
@@ -65,13 +70,13 @@ impl Chrony {
         let socket = UdpSocket::bind(any)?;
         socket.connect(address)?;
         socket.set_read_timeout(Some(REPLY_DEADLINE))?;
-        let chrony = Self {
+        let ntp = Self {
             channel: Mutex::new(Channel { socket, sequence: 0 }),
             max_uncertainty,
             monotonic: Monotonic::new(),
         };
-        chrony.query()?;
-        Ok(chrony)
+        ntp.query()?;
+        Ok(ntp)
     }
 
     fn query(&self) -> Result<(Tracking, Duration), TimeError> {
@@ -93,23 +98,44 @@ impl Chrony {
     }
 }
 
-impl TimeProvider for Chrony {
+impl TimeProvider for Ntp {
     fn now_interval(&self) -> Result<ClockReading, TimeError> {
         self.monotonic.read(|| self.read_tracking())?.within(self.max_uncertainty)
     }
 
     fn name(&self) -> &'static str {
-        "chrony"
+        "ntp"
     }
 }
 
-/// chronyd evaluates root dispersion at the moment it answers, so only the reply's flight adds drift.
+/// Reads the daemon once for detection: whether it follows a hardware clock, and the bound it proves.
+pub(crate) fn probe(max_uncertainty: Duration) -> Result<NtpProbe, TimeError> {
+    let ntp = Ntp::local(max_uncertainty)?;
+    let (tracking, _) = ntp.query()?;
+    Ok(NtpProbe {
+        hardware_clock: is_hardware_clock(tracking.reference_id),
+        bound: ntp.now_interval().map(|reading| reading.uncertainty() / 2),
+    })
+}
+
+fn is_hardware_clock(reference_id: u32) -> bool {
+    reference_id.to_be_bytes().starts_with(HARDWARE_CLOCK_PREFIX)
+}
+
+/// The daemon evaluates root dispersion at the moment it answers, so only the reply's flight adds drift.
 fn half_width(tracking: &Tracking, round_trip: Duration) -> Result<Duration, TimeError> {
     if tracking.leap_status == LEAP_UNSYNCHRONISED {
-        return Err(TimeError::Unsynchronized("chronyd has no selected source"));
+        return Err(TimeError::Unsynchronized("the NTP daemon has no selected source"));
     }
     if tracking.reference_id == REFERENCE_LOCAL {
-        return Err(TimeError::Unsynchronized("chronyd serves its local reference, not UTC"));
+        return Err(TimeError::Unsynchronized(
+            "the NTP daemon serves its local reference, not UTC",
+        ));
+    }
+    if is_hardware_clock(tracking.reference_id) {
+        return Err(TimeError::Unsynchronized(
+            "the NTP daemon follows a hardware clock whose own error it does not count",
+        ));
     }
     if !(tracking.root_delay >= 0.0 && tracking.root_dispersion >= 0.0) {
         return Err(TimeError::Protocol("root delay and dispersion must be non-negative"));
@@ -149,13 +175,25 @@ mod tests {
         assert!(bound.abs_diff(expected) < Duration::from_nanos(2), "{bound:?}");
     }
 
-    /// Invariant: an unsynchronized or local-only chronyd proves nothing about UTC.
-    /// Witness: leap status 3 and the 127.127.1.1 reference both refuse.
+    /// Invariant: only a refclock named for the PHC driver counts as a hardware clock.
+    /// Witness: "PHC0" and "PHC1" count, the NTP server 169.254.169.123 and "GPS" do not.
+    #[test]
+    fn hardware_clock_is_a_phc_reference() {
+        assert!(is_hardware_clock(u32::from_be_bytes(*b"PHC0")));
+        assert!(is_hardware_clock(u32::from_be_bytes(*b"PHC1")));
+        assert!(!is_hardware_clock(0xA9FE_A97B));
+        assert!(!is_hardware_clock(u32::from_be_bytes(*b"GPS\0")));
+    }
+
+    /// Invariant: an unsynchronized, local-only or hardware-clock daemon proves nothing about UTC.
+    /// Witness: leap status 3, the 127.127.1.1 reference and a PHC0 reference each refuse.
     #[test]
     fn unsynchronized_and_local_refuse() {
         let unsynced = Tracking { leap_status: 3, ..tracking(0.0, 0.0, 0.0) };
         let local = Tracking { reference_id: REFERENCE_LOCAL, ..tracking(0.0, 0.0, 0.0) };
-        for refused in [unsynced, local] {
+        let hardware =
+            Tracking { reference_id: u32::from_be_bytes(*b"PHC0"), ..tracking(0.0, 0.0, 0.0) };
+        for refused in [unsynced, local, hardware] {
             let result = half_width(&refused, Duration::ZERO);
             assert!(matches!(result, Err(TimeError::Unsynchronized(_))));
         }
@@ -186,7 +224,7 @@ mod tests {
     }
 
     proptest! {
-        /// Invariant: when the clock is within chronyd's claimed error, the interval contains true time.
+        /// Invariant: when the clock is within the daemon's claimed error, the interval contains true time.
         /// Witness: true time, offset and root terms are random, and the clock reads
         /// truth + correction + any error up to dispersion + delay/2.
         #[test]

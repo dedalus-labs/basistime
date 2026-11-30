@@ -38,8 +38,8 @@ pub enum TimeError {
     #[error("the time source sent a malformed reply: {0}")]
     Protocol(&'static str),
 
-    /// The `ClockBound` client failed. Its error carries no `Display`, so it shows as `Debug`.
+    /// The shared-memory segment could not be read. Its error carries no `Display`, so it shows as `Debug`.
     #[cfg(target_os = "linux")]
-    #[error("the ClockBound client failed: {0:?}")]
-    ClockBound(clock_bound_client::ClockBoundError),
+    #[error("the shared-memory segment could not be read: {0:?}")]
+    SharedMemory(clock_bound_client::ClockBoundError),
 }

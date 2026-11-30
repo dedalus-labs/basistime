@@ -6,12 +6,19 @@
 //! Bounded time: every reading is an interval `[earliest, latest]` that
 //! contains true UTC, kept as narrow as the host can prove.
 //!
-//! The application picks exactly one provider. A provider that cannot prove
-//! its bound returns a [`TimeError`]; nothing switches to another source.
+//! The application configures exactly one [`Provider`], named by where its
+//! bound comes from:
 //!
-//! - [`ClockBound`]: the bound a `ClockBound` daemon publishes in shared memory.
-//! - [`Chrony`]: chronyd's own error estimate, read over its command port.
+//! - [`SharedMemory`]: a bounded-time daemon's interval in shared memory, in
+//!   the segment format of the `ClockBound` 2.x daemon.
+//! - [`Ntp`]: an NTP daemon's tracking state, read with chronyd's command
+//!   protocol.
 //! - [`Assumed`]: a bound the caller asserts, for tests and local mode.
+//!
+//! [`detect`] runs at setup and names the tightest provider the host
+//! supports. The application then opens exactly the provider it was
+//! configured with. A running provider never switches source: an unhealthy
+//! one returns a [`TimeError`].
 //!
 //! Readings ordered in real time never move either bound backwards, and
 //! [`commit_wait`] blocks until a timestamp is certainly in the past.
@@ -19,27 +26,32 @@
 //! ```
 //! use std::time::Duration;
 //!
-//! use basistime::{Assumed, TimeProvider};
+//! use basistime::{AssumedConfig, Provider};
 //!
-//! let provider = Assumed::new(Duration::from_millis(250));
-//! let reading = provider.now_interval()?;
+//! let provider = Provider::Assumed(AssumedConfig { max_offset: Duration::from_millis(250) });
+//! let reading = provider.open()?.now_interval()?;
 //! assert!(reading.earliest <= reading.latest);
 //! # Ok::<(), basistime::TimeError>(())
 //! ```
 
 mod assumed;
-pub mod chrony;
-#[cfg(target_os = "linux")]
-mod clockbound;
+mod detect;
 mod error;
 mod monotonic;
+pub mod ntp;
 mod provider;
+#[cfg(target_os = "linux")]
+mod shared_memory;
 mod time;
 
 pub use assumed::Assumed;
-pub use chrony::Chrony;
-#[cfg(target_os = "linux")]
-pub use clockbound::ClockBound;
+pub use detect::{
+    AssumedConfig, Candidate, Detection, NtpConfig, Probe, Provider, Refusal, SharedMemoryConfig,
+    Sync, Undetected, detect,
+};
 pub use error::TimeError;
+pub use ntp::Ntp;
 pub use provider::{TimeProvider, commit_wait};
+#[cfg(target_os = "linux")]
+pub use shared_memory::SharedMemory;
 pub use time::{ClockReading, Timestamp};

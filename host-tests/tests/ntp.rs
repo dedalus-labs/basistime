@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 //===----------------------------------------------------------------------===//
 
-//! Needs a synchronized chronyd answering on 127.0.0.1:323.
+//! Needs a synchronized NTP daemon answering chronyd's command protocol on 127.0.0.1:323.
 
 #![expect(
     clippy::panic,
@@ -13,15 +13,15 @@
 
 use std::time::Duration;
 
-use basistime::Chrony;
+use basistime::Ntp;
 use basistime_host_tests::{report, sample};
 
-/// Invariant: a synchronized chronyd yields well-formed intervals that never move backwards.
+/// Invariant: a synchronized NTP daemon yields well-formed intervals that never move backwards.
 /// Witness: 2000 readings in a row, each checked against the one before.
 #[test]
-fn chrony_bounds_this_host() {
-    let provider = Chrony::local(Duration::from_secs(1)).unwrap_or_else(|error| {
-        panic!("refused: chronyd did not answer on 127.0.0.1:323: {error}")
+fn ntp_bounds_this_host() {
+    let provider = Ntp::local(Duration::from_secs(1)).unwrap_or_else(|error| {
+        panic!("refused: no NTP daemon answered on 127.0.0.1:323: {error}")
     });
     let widths = sample(&provider);
     eprintln!("{}", report(&provider, &widths));

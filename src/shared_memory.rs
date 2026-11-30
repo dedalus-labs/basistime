@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: MIT
 //===----------------------------------------------------------------------===//
 
-//! The bound a `ClockBound` daemon publishes in shared memory.
+//! The interval a bounded-time daemon publishes in shared memory, read in
+//! the segment format of the `ClockBound` 2.x daemon (`/var/run/clockbound/shm0`).
 
 use std::cell::RefCell;
 use std::time::Duration;
@@ -18,45 +19,45 @@ thread_local! {
     static CLIENT: RefCell<Option<ClockBoundClient>> = const { RefCell::new(None) };
 }
 
-/// Reads the interval the local `ClockBound` daemon maintains.
+/// Reads the interval a local bounded-time daemon publishes in shared memory.
 ///
 /// Refuses readings while the daemon reports an unknown or disrupted clock.
 /// A free-running clock keeps a growing but sound bound, so it is accepted
 /// until it exceeds `max_uncertainty`.
 #[derive(Debug)]
-pub struct ClockBound {
+pub struct SharedMemory {
     max_uncertainty: Duration,
     monotonic: Monotonic,
 }
 
-impl ClockBound {
+impl SharedMemory {
     /// Maps the daemon's segment at its default path, failing if the daemon never wrote it.
-    pub fn from_default_paths(max_uncertainty: Duration) -> Result<Self, TimeError> {
+    pub fn open(max_uncertainty: Duration) -> Result<Self, TimeError> {
         CLIENT.with_borrow_mut(|slot| client(slot).map(drop))?;
         Ok(Self { max_uncertainty, monotonic: Monotonic::new() })
     }
 }
 
-impl TimeProvider for ClockBound {
+impl TimeProvider for SharedMemory {
     fn now_interval(&self) -> Result<ClockReading, TimeError> {
         self.monotonic.read(read_daemon)?.within(self.max_uncertainty)
     }
 
     fn name(&self) -> &'static str {
-        "clockbound"
+        "shared-memory"
     }
 }
 
 fn client(slot: &mut Option<ClockBoundClient>) -> Result<&mut ClockBoundClient, TimeError> {
     match slot {
         Some(client) => Ok(client),
-        None => Ok(slot.insert(ClockBoundClient::new().map_err(TimeError::ClockBound)?)),
+        None => Ok(slot.insert(ClockBoundClient::new().map_err(TimeError::SharedMemory)?)),
     }
 }
 
 fn read_daemon() -> Result<ClockReading, TimeError> {
     let window =
-        CLIENT.with_borrow_mut(|slot| client(slot)?.now().map_err(TimeError::ClockBound))?;
+        CLIENT.with_borrow_mut(|slot| client(slot)?.now().map_err(TimeError::SharedMemory))?;
     accept(window.clock_status)?;
     let earliest = nanos(window.earliest.tv_sec(), window.earliest.tv_nsec());
     let latest = nanos(window.latest.tv_sec(), window.latest.tv_nsec());
@@ -67,9 +68,11 @@ fn accept(status: ClockStatus) -> Result<(), TimeError> {
     match status {
         ClockStatus::Synchronized | ClockStatus::FreeRunning => Ok(()),
         ClockStatus::Unknown => {
-            Err(TimeError::Unsynchronized("ClockBound reports an unknown clock"))
+            Err(TimeError::Unsynchronized("the daemon reports an unknown clock"))
         }
-        ClockStatus::Disrupted => Err(TimeError::Unsynchronized("ClockBound reports a disruption")),
+        ClockStatus::Disrupted => {
+            Err(TimeError::Unsynchronized("the daemon reports a clock disruption"))
+        }
     }
 }
 

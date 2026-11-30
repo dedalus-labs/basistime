@@ -66,8 +66,11 @@ jobs:
       - name: Wait for chronyd to synchronize
         run: chronyc waitsync 30 0.1
         shell: bash
-      - name: Chrony against chronyd
-        run: cargo test --locked -p basistime-host-tests --test chrony -- --nocapture
+      - name: Tracking report
+        run: chronyc tracking
+        shell: bash
+      - name: Ntp against chronyd
+        run: cargo test --locked -p basistime-host-tests --test ntp -- --nocapture
         shell: bash
   mutants:
     name: Mutants

@@ -5,10 +5,10 @@ edition = "2024"
 rust-version = "1.100"
 license = "MIT"
 authors = ["Dedalus Labs <oss@dedaluslabs.ai>"]
-description = "Bounded time: now() as an interval that contains true UTC, as narrow as the host can prove."
+description = "Clocks with error bounds."
 repository = "https://github.com/dedalus-labs/basistime"
 readme = "README"
-keywords = ["time", "clock", "ntp", "chrony", "distributed-systems"]
+keywords = ["time", "clock", "ntp", "ptp", "distributed-systems"]
 categories = ["date-and-time", "os::linux-apis"]
 exclude = ["/ci", "/.github", "/host-tests", "/package.json", "/package-lock.json", "/commitlint.config.js"]
 
