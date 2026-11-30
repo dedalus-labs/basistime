@@ -84,6 +84,7 @@ export default workflow({
         {uses: rustCacheV2},
         {run: run('sudo', 'apt-get', 'update', '-qq')},
         {run: run('sudo', 'apt-get', 'install', '--yes', '-qq', 'chrony')},
+        {name: 'Follow network time only', run: run('sudo', 'ci/chrony-network.sh')},
         {name: 'Wait for chronyd to synchronize', run: run('chronyc', 'waitsync', '30', '0.1')},
         {name: 'Tracking report', run: run('chronyc', 'tracking')},
         {

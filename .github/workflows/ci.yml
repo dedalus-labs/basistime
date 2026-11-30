@@ -63,6 +63,9 @@ jobs:
         shell: bash
       - run: sudo apt-get install --yes -qq chrony
         shell: bash
+      - name: Follow network time only
+        run: sudo ci/chrony-network.sh
+        shell: bash
       - name: Wait for chronyd to synchronize
         run: chronyc waitsync 30 0.1
         shell: bash
