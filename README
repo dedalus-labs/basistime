@@ -1,0 +1,123 @@
+basistime
+---------
+
+Bounded time for Rust. now() returns an interval [earliest, latest] that
+contains true UTC, kept as narrow as the host can prove. Pre-release.
+
+    use std::time::Duration;
+    use basistime::{Chrony, TimeProvider};
+
+    let clock = Chrony::local(Duration::from_millis(10))?;
+    let reading = clock.now_interval()?;
+
+Guarantee
+---------
+If the provider's source tells the truth about its own error, true time at
+the moment of the call lies in [earliest, latest]. Readings ordered in real
+time never move either bound backwards. commit_wait(ts) returns once
+earliest > ts, so ts is certainly in the past on every host.
+
+A provider that cannot prove a bound returns a TimeError: unsynchronized,
+wider than the limit you gave it, unreachable, or a malformed reply. The
+application names exactly one provider. Nothing falls back to another
+source, so a reading always means the same thing.
+
+The interval is in the time scale the source serves. AWS and Google smear
+leap seconds over 24 hours, so their NTP time can differ from UTC by up to
+half a second during a smear. Every host on the same smeared source agrees,
+which is what ordering needs.
+
+Providers
+---------
+ClockBound   Reads the bound a ClockBound 2.x daemon publishes in
+             /var/run/clockbound/shm0. The daemon adds chronyd's root
+             distance, the remaining correction and, on AWS, the error the
+             ENA hardware clock reports. Refuses an unknown or disrupted
+             clock (a VM live migration, for example). Linux only.
+
+Chrony       Asks chronyd for its tracking report over the command port,
+             127.0.0.1:323, on every reading. The bound is the one chronyd
+             documents for its clock:
+
+                 |offset| + root dispersion + root delay / 2
+
+             chronyd grows root dispersion with the time since its last
+             update (skew + residual frequency + maxclockerror), and the
+             crate adds drift over the request's round trip at the kernel's
+             500 ppm tolerance. Refuses an unsynchronized chronyd and one
+             that serves only its local reference. Needs no privileges.
+
+KernelNtp    Reads adjtimex(2):
+
+                 maxerror + |pending offset| + 500 us
+
+             chronyd and ntpd write their root distance into maxerror at each
+             update, and the kernel adds 500 us every second after that, so
+             the bound is wide between updates. Refuses while STA_UNSYNC is set
+             or the kernel reports TIME_ERROR. systemd-timesyncd writes a
+             maxerror of 0, so on a timesyncd host this bound proves nothing.
+             Linux only.
+
+Assumed      now ± a bound you assert. Nothing checks it. For tests and
+             local development.
+
+A bare PTP hardware clock gives no bound by itself. The one exception is the
+AWS ENA clock with the out-of-tree driver, which publishes its error in
+sysfs. ClockBound already adds that error, so there is no separate Ptp
+provider.
+
+Choosing a provider
+-------------------
+AWS EC2      ClockBound over chrony, with chrony following the ENA PHC where
+             the instance has one (precision-time instances). Bounds are
+             typically under 40 us with the PHC and under 100 us over the
+             precision-time NTP source. Elsewhere on EC2, Chrony against
+             169.254.169.123 proves a few hundred microseconds to about a
+             millisecond.
+
+GCP          Chrony against metadata.google.internal. Google publishes no
+             error bound; the proof is chronyd's root distance. Expect
+             around a millisecond.
+
+Azure        Chrony against an NTP source you trust. The Hyper-V clock
+             /dev/ptp_hyperv carries no error bound, so chronyd's root
+             distance over it understates the true error.
+
+OCI and
+bare metal   Chrony against your NTP servers.
+
+Laptops      Assumed, with a bound you are willing to stand behind.
+
+Measured
+--------
+2,000 readings in a row per provider, half-width of the interval:
+
+    i4i.2xlarge, 169.254.169.123 NTP   Chrony 730 us, KernelNtp 2.2 ms
+    32-core lab host, timesyncd        KernelNtp 930 ms; Chrony refuses
+    lab host, public NTP pool          Chrony 73 ms, KernelNtp 252 ms
+
+The host tests in host-tests/ take these readings. Each names the source it
+needs and fails when the source is absent:
+
+    cargo test -p basistime-host-tests --test chrony -- --nocapture
+    cargo test -p basistime-host-tests --test kernel -- --nocapture
+    cargo test -p basistime-host-tests --test clockbound -- --nocapture
+
+Use
+---
+Requires Rust 1.100+.
+
+    [dependencies]
+    basistime = "0.1.0-alpha.1"
+
+    cargo test --locked
+    cargo doc --open
+
+Notes
+-----
+The interval API and commit wait come from Google's Spanner and its
+TrueTime. The chrony and ClockBound bounds follow chrony's documentation
+and AWS's ClockBound daemon.
+
+Built for BasisDB: https://github.com/dedalus-labs/basisdb
+Apache-2.0 license. See LICENSE and NOTICE.

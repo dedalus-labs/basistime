@@ -1,44 +1,50 @@
-// Copyright (c) 2026 Dedalus Labs, Inc. All rights reserved.
+//===----------------------------------------------------------------------===//
+// Copyright (c) 2026 Dedalus Labs, Inc. and its contributors
+// SPDX-License-Identifier: Apache-2.0
+//===----------------------------------------------------------------------===//
 
-//! Bounded-time provider with a `TrueTime`-style API.
+//! Bounded time: every reading is an interval `[earliest, latest]` that
+//! contains true UTC, kept as narrow as the host can prove.
 //!
-//! Returns time as an interval `[earliest, latest]` with bounded uncertainty.
-//! Enables commit-wait and safe time-based validation.
+//! The application picks exactly one provider. A provider that cannot prove
+//! its bound returns a [`TimeError`]; nothing switches to another source.
 //!
-//! # Backends
+//! - [`ClockBound`]: the bound a `ClockBound` daemon publishes in shared memory.
+//! - [`Chrony`]: chronyd's own error estimate, read over its command port.
+//! - [`KernelNtp`]: the maximum error a time daemon writes into the kernel.
+//! - [`Assumed`]: a bound the caller asserts, for tests and local mode.
 //!
-//! - [`AssumedBound`]: Fixed max offset (e.g., 250-500ms). Portable for dev/test.
-//! - [`clockbound::ClockBound`]: Integrates with the open-source `ClockBound`
-//!   daemon (NTP/PTP/VMClock). Best accuracy on PHC/Time Sync setups (e.g.,
-//!   Nitro + PHC), but works anywhere the daemon runs and has a disciplined
-//!   time source.
-//!
-//! # Guidance
-//!
-//! - Always enforce a maximum acceptable uncertainty and fail-stop when exceeded.
-//! - Commit-wait until `earliest > commit_ts` to ensure external consistency.
-//! - `ClockBound` provides a `TrueTime`-shaped interval. Correctness comes from
-//!   the caller's enforcement of the bound.
-//!
-//! # Example
+//! Readings ordered in real time never move either bound backwards, and
+//! [`commit_wait`] blocks until a timestamp is certainly in the past.
 //!
 //! ```
 //! use std::time::Duration;
 //!
-//! use realoj::{AssumedBound, TimeProvider};
+//! use basistime::{Assumed, TimeProvider};
 //!
-//! let provider = AssumedBound::new(Duration::from_millis(250));
-//! let reading = provider.now_interval().unwrap();
+//! let provider = Assumed::new(Duration::from_millis(250));
+//! let reading = provider.now_interval()?;
 //! assert!(reading.earliest <= reading.latest);
+//! # Ok::<(), basistime::TimeError>(())
 //! ```
 
 mod assumed;
-pub mod clockbound;
+pub mod chrony;
+#[cfg(target_os = "linux")]
+mod clockbound;
 mod error;
+#[cfg(target_os = "linux")]
+mod kernel;
+mod monotonic;
 mod provider;
 mod time;
 
-pub use assumed::AssumedBound;
+pub use assumed::Assumed;
+pub use chrony::Chrony;
+#[cfg(target_os = "linux")]
+pub use clockbound::ClockBound;
 pub use error::TimeError;
+#[cfg(target_os = "linux")]
+pub use kernel::KernelNtp;
 pub use provider::{TimeProvider, commit_wait};
 pub use time::{ClockReading, Timestamp};

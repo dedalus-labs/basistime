@@ -1,0 +1,12 @@
+[package]
+name = "basistime-host-tests"
+version = "0.0.0"
+edition = "2024"
+publish = false
+description = "Tests that read the real time sources of the host they run on."
+
+[dependencies]
+basistime = { path = ".." }
+
+[lints]
+workspace = true
