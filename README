@@ -125,4 +125,4 @@ TrueTime. The chrony and ClockBound bounds follow chrony's documentation
 and AWS's ClockBound daemon.
 
 Built for BasisDB: https://github.com/dedalus-labs/basisdb
-Apache-2.0 license. See LICENSE and NOTICE.
+MIT license. See LICENSE.

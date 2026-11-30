@@ -1,6 +1,6 @@
 //===----------------------------------------------------------------------===//
 // Copyright (c) 2026 Dedalus Labs, Inc. and its contributors
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MIT
 //===----------------------------------------------------------------------===//
 
 //! Microsecond timestamps and the bounded interval every provider returns.

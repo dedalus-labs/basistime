@@ -1,6 +1,6 @@
 //===----------------------------------------------------------------------===//
 // Copyright (c) 2026 Dedalus Labs, Inc. and its contributors
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MIT
 //===----------------------------------------------------------------------===//
 
 //! The tracking request and reply of chronyd's command protocol, version 6.

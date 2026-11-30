@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 #===----------------------------------------------------------------------===#
 # Copyright (c) 2026 Dedalus Labs, Inc. and its contributors
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 #===----------------------------------------------------------------------===#
 
 # Fail when a tracked source file lacks the repository's license header.
 set -euo pipefail
 
-readonly MARKER='SPDX-License-Identifier: Apache-2.0'
+readonly MARKER='SPDX-License-Identifier: MIT'
 readonly COPYRIGHT='Copyright (c) 2026 Dedalus Labs, Inc. and its contributors'
 
 missing=()

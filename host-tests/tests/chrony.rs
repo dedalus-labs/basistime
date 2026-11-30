@@ -1,6 +1,6 @@
 //===----------------------------------------------------------------------===//
 // Copyright (c) 2026 Dedalus Labs, Inc. and its contributors
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MIT
 //===----------------------------------------------------------------------===//
 
 //! Needs a synchronized chronyd answering on 127.0.0.1:323.

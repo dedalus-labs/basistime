@@ -1,6 +1,6 @@
 //===----------------------------------------------------------------------===//
 // Copyright (c) 2026 Dedalus Labs, Inc. and its contributors
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MIT
 //===----------------------------------------------------------------------===//
 
 //! Bounded time: every reading is an interval `[earliest, latest]` that
