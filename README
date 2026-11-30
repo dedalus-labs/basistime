@@ -33,7 +33,9 @@ ClockBound   Reads the bound a ClockBound 2.x daemon publishes in
              /var/run/clockbound/shm0. The daemon adds chronyd's root
              distance, the remaining correction and, on AWS, the error the
              ENA hardware clock reports. Refuses an unknown or disrupted
-             clock (a VM live migration, for example). Linux only.
+             clock (a VM live migration, for example). The process needs
+             read access to /dev/vmclock0 when the daemon runs with
+             disruption support. Linux only.
 
 Chrony       Asks chronyd for its tracking report over the command port,
              127.0.0.1:323, on every reading. The bound is the one chronyd
@@ -92,9 +94,14 @@ Measured
 --------
 2,000 readings in a row per provider, half-width of the interval:
 
-    i4i.2xlarge, 169.254.169.123 NTP   Chrony 730 us, KernelNtp 2.2 ms
-    32-core lab host, timesyncd        KernelNtp 930 ms; Chrony refuses
-    lab host, public NTP pool          Chrony 73 ms, KernelNtp 252 ms
+    EC2 i4i.2xlarge, chrony on 169.254.169.123, maxclockerror 50
+        ClockBound 943 us, Chrony 944 us, KernelNtp 5.5 ms
+    Lab host, chrony on a public NTP pool
+        Chrony 73 ms, KernelNtp 252 ms
+    Lab host, systemd-timesyncd
+        KernelNtp 930 ms, which proves nothing there; Chrony refuses
+
+ClockBound and Chrony agree on EC2 because both report chronyd's bound.
 
 The host tests in host-tests/ take these readings. Each names the source it
 needs and fails when the source is absent:
