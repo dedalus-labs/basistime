@@ -13,9 +13,7 @@ name = "basistime"
 version = "0.1.0-alpha.1"
 dependencies = [
  "clock-bound-client",
- "libc",
  "proptest",
- "rtime-clock",
  "thiserror",
 ]
 
@@ -125,7 +123,7 @@ dependencies = [
  "clock-bound-shm",
  "clock-bound-vmclock",
  "errno",
- "nix 0.26.4",
+ "nix",
 ]
 
 [[package]]
@@ -137,7 +135,7 @@ dependencies = [
  "byteorder",
  "errno",
  "libc",
- "nix 0.26.4",
+ "nix",
 ]
 
 [[package]]
@@ -150,7 +148,7 @@ dependencies = [
  "clock-bound-shm",
  "errno",
  "libc",
- "nix 0.26.4",
+ "nix",
  "tracing",
  "tracing-subscriber",
 ]
@@ -272,15 +270,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "memoffset"
-version = "0.9.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "488016bfae457b036d996092f6cb448677611ce4449e970ceaf42695203f218a"
-dependencies = [
- "autocfg",
-]
-
-[[package]]
 name = "nix"
 version = "0.26.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -289,21 +278,8 @@ dependencies = [
  "bitflags 1.3.2",
  "cfg-if",
  "libc",
- "memoffset 0.7.1",
+ "memoffset",
  "pin-utils",
-]
-
-[[package]]
-name = "nix"
-version = "0.31.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2bc81ce8148d3b4f3274da811f11cdd824ae661ee4ef732cdb229825cf5be7f7"
-dependencies = [
- "bitflags 2.13.2",
- "cfg-if",
- "cfg_aliases",
- "libc",
- "memoffset 0.9.1",
 ]
 
 [[package]]
@@ -431,29 +407,6 @@ name = "regex-syntax"
 version = "0.8.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
-
-[[package]]
-name = "rtime-clock"
-version = "0.16.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b11a0858da3f8b76988e4cd4ce59ccc3b4336a4d12cc99cd896ea35153c7baf2"
-dependencies = [
- "libc",
- "nix 0.31.4",
- "rtime-core",
- "thiserror",
-]
-
-[[package]]
-name = "rtime-core"
-version = "0.16.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a571d90f61c28cc146c64eeeea143c303f7103ef63cf4dbabe6f8c83e307eaaa"
-dependencies = [
- "serde",
- "thiserror",
- "tracing",
-]
 
 [[package]]
 name = "rustix"

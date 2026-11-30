@@ -73,8 +73,8 @@ export default workflow({
         {name: 'License headers', run: run('ci/check-headers.sh')},
       ],
     }),
-    // The runner gets a real chronyd, so the Chrony and KernelNtp providers read a live
-    // source on every change instead of only their fakes.
+    // The runner gets a real chronyd, so the Chrony provider reads a live source on every
+    // change instead of only its fakes.
     host: job({
       name: 'Host sources',
       'runs-on': ubuntu,
@@ -86,7 +86,7 @@ export default workflow({
         {run: run('sudo', 'apt-get', 'install', '--yes', '-qq', 'chrony')},
         {name: 'Wait for chronyd to synchronize', run: run('chronyc', 'waitsync', '30', '0.1')},
         {
-          name: 'Chrony and KernelNtp against chronyd',
+          name: 'Chrony against chronyd',
           run: cargo(
             'test',
             '--locked',
@@ -94,8 +94,6 @@ export default workflow({
             'basistime-host-tests',
             '--test',
             'chrony',
-            '--test',
-            'kernel',
             '--',
             '--nocapture',
           ),

@@ -49,19 +49,16 @@ Chrony       Asks chronyd for its tracking report over the command port,
              500 ppm tolerance. Refuses an unsynchronized chronyd and one
              that serves only its local reference. Needs no privileges.
 
-KernelNtp    Reads adjtimex(2):
-
-                 maxerror + |pending offset| + 500 us
-
-             chronyd and ntpd write their root distance into maxerror at each
-             update, and the kernel adds 500 us every second after that, so
-             the bound is wide between updates. Refuses while STA_UNSYNC is set
-             or the kernel reports TIME_ERROR. systemd-timesyncd writes a
-             maxerror of 0, so on a timesyncd host this bound proves nothing.
-             Linux only.
-
 Assumed      now ± a bound you assert. Nothing checks it. For tests and
              local development.
+
+Kernel NTP error estimates (the maxerror that adjtimex(2) reports) will
+return as a provider once a safe syscall wrapper for adjtimex exists. They
+matter least of the sources. The time daemon writes maxerror only at each
+update, and the kernel then adds 500 us every second, so the bound is wider
+than chronyd's own: 5.5 ms against Chrony's 944 us on EC2, and 252 ms
+against 73 ms on a lab host that polls every 17 minutes. systemd-timesyncd writes a maxerror of 0, so on its hosts the
+value bounds nothing.
 
 A bare PTP hardware clock gives no bound by itself. The one exception is the
 AWS ENA clock with the out-of-tree driver, which publishes its error in
@@ -95,11 +92,13 @@ Measured
 2,000 readings in a row per provider, half-width of the interval:
 
     EC2 i4i.2xlarge, chrony on 169.254.169.123, maxclockerror 50
-        ClockBound 943 us, Chrony 944 us, KernelNtp 5.5 ms
+        ClockBound 943 us, Chrony 944 us
     Lab host, chrony on a public NTP pool
-        Chrony 73 ms, KernelNtp 252 ms
+        Chrony 73 ms
+    GitHub Actions runner, chrony as Ubuntu installs it
+        Chrony 244 us
     Lab host, systemd-timesyncd
-        KernelNtp 930 ms, which proves nothing there; Chrony refuses
+        Chrony refuses: no chronyd answers
 
 ClockBound and Chrony agree on EC2 because both report chronyd's bound.
 
@@ -107,7 +106,6 @@ The host tests in host-tests/ take these readings. Each names the source it
 needs and fails when the source is absent:
 
     cargo test -p basistime-host-tests --test chrony -- --nocapture
-    cargo test -p basistime-host-tests --test kernel -- --nocapture
     cargo test -p basistime-host-tests --test clockbound -- --nocapture
 
 Use

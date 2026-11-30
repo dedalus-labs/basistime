@@ -11,7 +11,6 @@
 //!
 //! - [`ClockBound`]: the bound a `ClockBound` daemon publishes in shared memory.
 //! - [`Chrony`]: chronyd's own error estimate, read over its command port.
-//! - [`KernelNtp`]: the maximum error a time daemon writes into the kernel.
 //! - [`Assumed`]: a bound the caller asserts, for tests and local mode.
 //!
 //! Readings ordered in real time never move either bound backwards, and
@@ -33,8 +32,6 @@ pub mod chrony;
 #[cfg(target_os = "linux")]
 mod clockbound;
 mod error;
-#[cfg(target_os = "linux")]
-mod kernel;
 mod monotonic;
 mod provider;
 mod time;
@@ -44,7 +41,5 @@ pub use chrony::Chrony;
 #[cfg(target_os = "linux")]
 pub use clockbound::ClockBound;
 pub use error::TimeError;
-#[cfg(target_os = "linux")]
-pub use kernel::KernelNtp;
 pub use provider::{TimeProvider, commit_wait};
 pub use time::{ClockReading, Timestamp};
