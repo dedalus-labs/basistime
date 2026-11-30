@@ -92,9 +92,10 @@ const bindings = job({
     {
       name: 'Python tests',
       shell: 'bash',
-      // The wheel's file name carries the platform tag, so the shell expands it.
+      // The wheel's file name carries the platform tag, so the shell expands it. The
+      // environment lives in the runner's temporary directory, which no cache restores.
       run: unsafeShell(
-        'uv venv ../target/pyenv && uv pip install --python ../target/pyenv/bin/python ../target/wheels/basistime-*.whl && ../target/pyenv/bin/python -m unittest -v tests/test_basistime.py',
+        'uv venv "$RUNNER_TEMP/pyenv" && uv pip install --python "$RUNNER_TEMP/pyenv/bin/python" ../target/wheels/basistime-*.whl && "$RUNNER_TEMP/pyenv/bin/python" -m unittest -v tests/test_basistime.py',
       ),
       'working-directory': 'python',
     },

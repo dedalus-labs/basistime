@@ -122,7 +122,7 @@ jobs:
         shell: bash
       - name: Python tests
         shell: bash
-        run: uv venv ../target/pyenv && uv pip install --python ../target/pyenv/bin/python ../target/wheels/basistime-*.whl && ../target/pyenv/bin/python -m unittest -v tests/test_basistime.py
+        run: uv venv "$RUNNER_TEMP/pyenv" && uv pip install --python "$RUNNER_TEMP/pyenv/bin/python" ../target/wheels/basistime-*.whl && "$RUNNER_TEMP/pyenv/bin/python" -m unittest -v tests/test_basistime.py
         working-directory: python
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
