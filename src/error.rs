@@ -43,3 +43,42 @@ pub enum TimeError {
     #[error("the shared-memory segment could not be read: {0:?}")]
     SharedMemory(clock_bound_client::ClockBoundError),
 }
+
+impl TimeError {
+    /// The variant's name, which every language binding uses for its error type.
+    pub const fn kind(&self) -> &'static str {
+        match self {
+            Self::Unsynchronized(_) => "Unsynchronized",
+            Self::TooUncertain { .. } => "TooUncertain",
+            Self::EmptyInterval => "EmptyInterval",
+            Self::Io(_) => "Io",
+            Self::Protocol(_) => "Protocol",
+            #[cfg(target_os = "linux")]
+            Self::SharedMemory(_) => "SharedMemory",
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Invariant: each variant names itself, since bindings map these names to their error types.
+    /// Witness: one value of every variant and the name it reports.
+    #[test]
+    fn kinds_name_their_variants() {
+        let cases = [
+            (TimeError::Unsynchronized("no source"), "Unsynchronized"),
+            (
+                TimeError::TooUncertain { width: Duration::ZERO, limit: Duration::ZERO },
+                "TooUncertain",
+            ),
+            (TimeError::EmptyInterval, "EmptyInterval"),
+            (TimeError::Io(std::io::Error::other("down")), "Io"),
+            (TimeError::Protocol("short"), "Protocol"),
+        ];
+        for (error, kind) in cases {
+            assert_eq!(error.kind(), kind);
+        }
+    }
+}

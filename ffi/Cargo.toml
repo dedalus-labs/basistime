@@ -1,0 +1,30 @@
+[package]
+name = "basistime-ffi"
+version.workspace = true
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+publish = false
+description = "The C ABI of basistime, which the Go binding links."
+
+[lib]
+name = "basistime"
+doc = false
+crate-type = ["cdylib", "staticlib"]
+
+[dependencies]
+basistime = { path = ".." }
+
+# The workspace forbids unsafe code; this crate is the one place a C caller's
+# pointers are taken, so it allows unsafe and requires a safety contract on each block.
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -2 }
+undocumented_unsafe_blocks = "deny"
+missing_safety_doc = "deny"
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+missing_errors_doc = "allow"

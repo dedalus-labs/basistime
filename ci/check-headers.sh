@@ -17,7 +17,7 @@ while IFS= read -r path; do
   if [[ "$header" != *"$MARKER"* || "$header" != *"$COPYRIGHT"* ]]; then
     missing+=("$path")
   fi
-done < <(git ls-files -- '*.rs' '*.ts' '*.js' '*.sh')
+done < <(git ls-files -- '*.rs' '*.ts' '*.js' '*.sh' ':!node/index.js' ':!node/index.d.ts')
 
 if ((${#missing[@]} > 0)); then
   printf 'error: %d files lack the license header:\n' "${#missing[@]}" >&2

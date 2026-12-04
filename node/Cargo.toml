@@ -1,0 +1,29 @@
+[package]
+name = "basistime-node"
+version.workspace = true
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+publish = false
+description = "The Node binding of basistime."
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+basistime = { path = ".." }
+napi = { version = "3", default-features = false, features = ["napi6"] }
+napi-derive = "3"
+
+[build-dependencies]
+napi-build = "2"
+
+# napi's macros allow unsafe code in what they generate, which a workspace-wide
+# forbid would reject, so this crate states its lints itself.
+[lints.clippy]
+pedantic = { level = "warn", priority = -2 }
+missing_errors_doc = "allow"
+needless_pass_by_value = "allow"
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"

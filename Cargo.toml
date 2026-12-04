@@ -1,6 +1,6 @@
 [package]
 name = "basistime"
-version = "0.1.0-alpha.1"
+version.workspace = true
 edition = "2024"
 rust-version = "1.100"
 license = "MIT"
@@ -10,11 +10,18 @@ repository = "https://github.com/dedalus-labs/basistime"
 readme = "README"
 keywords = ["time", "clock", "ntp", "ptp", "distributed-systems"]
 categories = ["date-and-time", "os::linux-apis"]
-exclude = ["/ci", "/.github", "/host-tests", "/package.json", "/package-lock.json", "/commitlint.config.js"]
+exclude = ["/ci", "/.github", "/host-tests", "/ffi", "/python", "/node", "/go", "/dist-workspace.toml", "/package.json", "/package-lock.json", "/commitlint.config.js"]
+
+# dist-workspace.toml distributes no package unless it opts in.
+[package.metadata.dist]
+dist = true
 
 [workspace]
-members = [".", "host-tests"]
+members = [".", "host-tests", "ffi", "python", "node"]
 default-members = ["."]
+
+[workspace.package]
+version = "0.1.0-alpha.1"
 
 [dependencies]
 thiserror = "2"
@@ -51,3 +58,7 @@ expect_used = "warn"
 panic = "warn"
 todo = "warn"
 unimplemented = "warn"
+
+[profile.dist]
+inherits = "release"
+lto = "thin"
